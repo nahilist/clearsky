@@ -1,3 +1,17 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+if (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT) {
+  const envPath = fileURLToPath(new URL('../.env', import.meta.url));
+  if (existsSync(envPath)) {
+    try {
+      process.loadEnvFile?.(envPath);
+    } catch {
+      // Ignore unreadable .env in containerized or restricted environments.
+    }
+  }
+}
+
 const int = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
 
 export const config = {

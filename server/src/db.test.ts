@@ -32,7 +32,7 @@ after(async () => {
 
 test('migrations are idempotent and race-safe', async () => {
   const { rows } = await db.pool.query('SELECT COUNT(*)::int AS n FROM schema_migrations');
-  assert.equal(rows[0].n, 2); // migrations 1 and 2
+  assert.equal(rows[0].n, 3); // migrations 1, 2 and 3
   assert.equal(await db.ping(), true);
 });
 
@@ -96,4 +96,31 @@ test('leader lock: only one concurrent runner wins, lock frees afterwards', asyn
 test('leader lock is released when the job throws', async () => {
   await assert.rejects(db.withLeaderLock(990002, async () => { throw new Error('boom'); }));
   assert.equal((await db.withLeaderLock(990002, async () => 1)).ran, true);
+});
+
+test('auth: users, password verification, sessions, and cloud sync', async () => {
+  const auth = await import('./auth');
+  const hash = auth.hashPassword('secret123');
+  assert.equal(auth.verifyPassword('secret123', hash), true);
+  assert.equal(auth.verifyPassword('wrongpass', hash), false);
+
+  const user = await db.createUser({ email: 'tester@example.com', passwordHash: hash, lang: 'en' });
+  const found = await db.findUserByEmail('tester@example.com');
+  assert.equal(found?.id, user.id);
+
+  const { token, tokenHash } = auth.createSessionToken();
+  assert.ok(token.length > 20);
+  await db.createSession(user.id, tokenHash);
+  assert.equal((await db.findUserBySession(tokenHash))?.email, 'tester@example.com');
+
+  await db.upsertUserPlace(user.id, { id: '19.07,72.87', name: 'Mumbai', sub: 'Maharashtra, India', lat: 19.07, lon: 72.87 });
+  assert.equal((await db.listUserPlaces(user.id)).length, 1);
+  await db.removeUserPlace(user.id, '19.07,72.87');
+  assert.equal((await db.listUserPlaces(user.id)).length, 0);
+
+  await db.replaceUserRules(user.id, [{ id: 'wind', kind: 'wind', threshold: 50, enabled: true }]);
+  assert.equal((await db.listUserRules(user.id)).length, 1);
+
+  await db.deleteSession(tokenHash);
+  assert.equal(await db.findUserBySession(tokenHash), null);
 });

@@ -25,6 +25,7 @@ android/
 *.mobileprovision
 
 # Database & Logs
+.pgdata/
 *.db*
 *.log
 npm-debug.log*

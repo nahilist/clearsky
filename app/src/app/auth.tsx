@@ -2,13 +2,18 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, Card, Notice, Screen, Title } from '../components/ui';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { fetchUserPlaces, fetchUserRules, updateUserProfile } from '../lib/supabaseSync';
-import { useStore } from '../store';
+import { isAccountConfigured, signInAccount, signUpAccount } from '../lib/account';
 import { font, T } from '../theme';
 
+function friendlyAuthError(err: unknown): string {
+  if (!(err instanceof Error)) return 'Authentication failed.';
+  if (/failed to fetch|network request failed|abort/i.test(err.message)) {
+    return 'Cannot reach the ClearSky server. Make sure the backend is running.';
+  }
+  return err.message;
+}
+
 export default function AuthScreen() {
-  const store = useStore();
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,13 +21,27 @@ export default function AuthScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const close = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/settings');
+  };
+
   const handleAuth = async () => {
-    if (!email.trim() || !password) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
       setErrorMsg('Please enter both email and password.');
       return;
     }
-    if (!isSupabaseConfigured) {
-      setErrorMsg('Supabase is not configured. Please check environment variables.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+    if (isSignUp && password.length < 6) {
+      setErrorMsg('Password must be at least 6 characters.');
+      return;
+    }
+    if (!isAccountConfigured) {
+      setErrorMsg('Account service is not configured. Please set EXPO_PUBLIC_API_URL.');
       return;
     }
 
@@ -32,55 +51,20 @@ export default function AuthScreen() {
 
     try {
       if (isSignUp) {
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-        });
-        if (error) throw error;
-        if (data.session) {
-          await onAuthSuccess(data.session.user.id);
-          router.back();
-        } else {
+        const { needsConfirmation } = await signUpAccount(trimmedEmail, password);
+        if (needsConfirmation) {
           setSuccessMsg('Account created! Please check your email to confirm registration.');
+        } else {
+          close();
         }
       } else {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-        if (error) throw error;
-        if (data.user) {
-          await onAuthSuccess(data.user.id);
-          router.back();
-        }
+        await signInAccount(trimmedEmail, password);
+        close();
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Authentication failed';
-      setErrorMsg(msg);
+      setErrorMsg(friendlyAuthError(err));
     } finally {
       setLoading(false);
-    }
-  };
-
-  const onAuthSuccess = async (userId: string) => {
-    // Sync current profile preferences to Supabase
-    await updateUserProfile(userId, {
-      lang: store.lang,
-      isPro: store.isPro,
-      tempUnit: store.units.temp,
-      windUnit: store.units.wind,
-    }).catch(() => undefined);
-
-    // Fetch cloud places & merge with local places
-    const cloudPlaces = await fetchUserPlaces(userId).catch(() => []);
-    for (const p of cloudPlaces) {
-      store.addPlace(p);
-    }
-
-    // Fetch cloud rules
-    const cloudRules = await fetchUserRules(userId).catch(() => []);
-    if (cloudRules.length > 0) {
-      store.setPrefs({ rules: cloudRules });
     }
   };
 
@@ -88,7 +72,7 @@ export default function AuthScreen() {
     <Screen tabs={false}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Title>{isSignUp ? 'Create Account' : 'Sign In'}</Title>
-        <Pressable onPress={() => router.back()} style={{ padding: 8 }}>
+        <Pressable onPress={close} style={{ padding: 8 }}>
           <Text style={{ fontFamily: font.bold, fontSize: 16, color: T.link }}>Close</Text>
         </Pressable>
       </View>

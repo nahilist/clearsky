@@ -7,12 +7,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0B1B3A"
-    },
     "ios": {
       "bundleIdentifier": "com.yourcompany.clearsky",
       "supportsTablet": false,
@@ -63,6 +57,16 @@
           "organization": "REPLACE_ORG",
           "project": "clearsky",
           "disableAutoUpload": true
+        }
+      ],
+      "expo-observe",
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0B1B3A"
         }
       ]
     ],
