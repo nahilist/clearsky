@@ -5,9 +5,8 @@ import { Icon } from '../../components/Icon';
 import { Body, Card, Label, Notice, Screen, Title } from '../../components/ui';
 import { GeoResult, geocode } from '../../lib/api';
 import { useFmt } from '../../lib/format';
-import { useAllForecasts } from '../../lib/hooks';
-import { supabase } from '../../lib/supabase';
-import { deleteUserPlace, saveUserPlace } from '../../lib/supabaseSync';
+import { useAllForecasts, useAllPlaces } from '../../lib/hooks';
+import { removeCloudPlace, syncCloudPlace } from '../../lib/account';
 import { describeCode } from '../../shared/weather';
 import { useStore } from '../../store';
 import { FREE_PLACES, font, T } from '../../theme';
@@ -18,7 +17,7 @@ export default function Places() {
   const current = useStore((s) => s.currentPlace);
   const isPro = useStore((s) => s.isPro);
   const { addPlace, removePlace, select } = useStore.getState();
-  const all = current ? [current, ...places] : places;
+  const all = useAllPlaces();
   const data = useAllForecasts(all);
 
   const [q, setQ] = useState('');
@@ -56,9 +55,7 @@ export default function Places() {
     }
     const place = { id: r.id, name: r.name, sub: r.sub, lat: r.lat, lon: r.lon };
     addPlace(place);
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void saveUserPlace(data.session.user.id, place).catch(() => undefined);
-    });
+    void syncCloudPlace(place);
     select(r.id);
     setQ('');
     router.navigate('/');
@@ -66,9 +63,7 @@ export default function Places() {
 
   const remove = (id: string) => {
     removePlace(id);
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void deleteUserPlace(data.session.user.id, id).catch(() => undefined);
-    });
+    void removeCloudPlace(id);
   };
 
   return (

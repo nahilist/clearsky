@@ -6,8 +6,7 @@ import { useT, type Key } from '../i18n';
 import { useAllPlaces } from '../lib/hooks';
 import { MAX_RULES, RULE_LIMITS } from '../shared/rules';
 import type { CustomRule, CustomRuleKind } from '../shared/types';
-import { supabase } from '../lib/supabase';
-import { syncUserRules } from '../lib/supabaseSync';
+import { syncCloudRules } from '../lib/account';
 import { useStore } from '../store';
 import { font, T } from '../theme';
 
@@ -48,9 +47,7 @@ export default function Rules() {
     else if (rules.length < MAX_RULES) next = [...rules, { id: kind, kind, threshold: RULE_LIMITS[kind].def, enabled: true, ...patch }];
     else return;
     setPrefs({ rules: next });
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void syncUserRules(data.session.user.id, next).catch(() => undefined);
-    });
+    void syncCloudRules(next);
   };
   const setCommute = (patch: Partial<typeof commute>) => setPrefs({ commute: { ...commute, ...patch } });
   const hour = (h: number) => `${String(h).padStart(2, '0')}:00`;

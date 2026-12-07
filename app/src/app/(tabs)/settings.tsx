@@ -5,7 +5,7 @@ import { Body, Button, Card, Chip, Label, Notice, Screen, Title } from '../../co
 import { deleteDevice } from '../../lib/api';
 import { useT } from '../../i18n';
 import { enablePush } from '../../lib/push';
-import { supabase } from '../../lib/supabase';
+import { refreshSession, signOutAccount, syncCloudProfile } from '../../lib/account';
 import { useStore } from '../../store';
 import { font, T } from '../../theme';
 
@@ -39,16 +39,10 @@ export default function Settings() {
   const s = useStore();
   const t = useT();
   const [note, setNote] = useState<string | null>(null);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const userEmail = useStore((s) => s.userEmail);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUserEmail(data.session?.user.email ?? null);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserEmail(session?.user.email ?? null);
-    });
-    return () => sub.subscription.unsubscribe();
+    void refreshSession();
   }, []);
 
   const toggleAlerts = async (key: 'severe' | 'rainSoon' | 'daily' | 'air', v: boolean) => {
@@ -71,6 +65,7 @@ export default function Settings() {
         style: 'destructive',
         onPress: async () => {
           if (s.pushToken) await deleteDevice(s.pushToken).catch(() => undefined);
+          await signOutAccount();
           s.reset();
         },
       },
@@ -91,8 +86,7 @@ export default function Settings() {
                 kind="outline"
                 title="Sign Out"
                 onPress={async () => {
-                  await supabase.auth.signOut();
-                  setUserEmail(null);
+                  await signOutAccount();
                 }}
               />
             </View>
@@ -101,7 +95,7 @@ export default function Settings() {
           <View style={{ gap: 8 }}>
             <Text style={{ fontFamily: font.semibold, fontSize: 15, color: T.text }}>Cloud Backup & Sync</Text>
             <Text style={{ fontFamily: font.regular, fontSize: 13, color: T.muted }}>
-              Sign in with Supabase to sync your saved places and custom alert rules across devices.
+              Sign in to sync your saved places and custom alert rules across devices.
             </Text>
             <View style={{ marginTop: 4 }}>
               <Button
@@ -116,8 +110,8 @@ export default function Settings() {
       <Label>{t('settings.language')}</Label>
       <Card>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Chip title="English" on={s.lang === 'en'} onPress={() => s.setLang('en')} />
-          <Chip title="हिन्दी" on={s.lang === 'hi'} onPress={() => s.setLang('hi')} />
+          <Chip title="English" on={s.lang === 'en'} onPress={() => { s.setLang('en'); void syncCloudProfile({ lang: 'en' }); }} />
+          <Chip title="हिन्दी" on={s.lang === 'hi'} onPress={() => { s.setLang('hi'); void syncCloudProfile({ lang: 'hi' }); }} />
         </View>
       </Card>
       <Label>{t('settings.alerts')}</Label>
@@ -134,13 +128,13 @@ export default function Settings() {
       <Card>
         <Text style={{ fontFamily: font.semibold, fontSize: 15, color: T.text }}>{t('settings.temp')}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Chip title="°C" on={s.units.temp === 'C'} onPress={() => s.setUnits({ temp: 'C' })} />
-          <Chip title="°F" on={s.units.temp === 'F'} onPress={() => s.setUnits({ temp: 'F' })} />
+          <Chip title="°C" on={s.units.temp === 'C'} onPress={() => { s.setUnits({ temp: 'C' }); void syncCloudProfile({ tempUnit: 'C' }); }} />
+          <Chip title="°F" on={s.units.temp === 'F'} onPress={() => { s.setUnits({ temp: 'F' }); void syncCloudProfile({ tempUnit: 'F' }); }} />
         </View>
         <Text style={{ fontFamily: font.semibold, fontSize: 15, color: T.text }}>{t('settings.windSpeed')}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Chip title="km/h" on={s.units.wind === 'kmh'} onPress={() => s.setUnits({ wind: 'kmh' })} />
-          <Chip title="mph" on={s.units.wind === 'mph'} onPress={() => s.setUnits({ wind: 'mph' })} />
+          <Chip title="km/h" on={s.units.wind === 'kmh'} onPress={() => { s.setUnits({ wind: 'kmh' }); void syncCloudProfile({ windUnit: 'kmh' }); }} />
+          <Chip title="mph" on={s.units.wind === 'mph'} onPress={() => { s.setUnits({ wind: 'mph' }); void syncCloudProfile({ windUnit: 'mph' }); }} />
         </View>
       </Card>
 

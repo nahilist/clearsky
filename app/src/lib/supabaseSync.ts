@@ -77,5 +77,5 @@ export async function updateUserProfile(
   if (profile.tempUnit !== undefined) updates.temp_unit = profile.tempUnit;
   if (profile.windUnit !== undefined) updates.wind_unit = profile.windUnit;
 
-  await supabase.from('profiles').update(updates).eq('id', userId);
+  await supabase.from('profiles').upsert({ id: userId, ...updates });
 }

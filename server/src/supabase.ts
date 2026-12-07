@@ -1,4 +1,4 @@
-import { createSupabaseContext } from '@supabase/server';
+import { verifyAuth } from '@supabase/server/core';
 import type { FastifyRequest } from 'fastify';
 import { config } from './config';
 
@@ -11,12 +11,13 @@ export async function verifyUserAuth(req: FastifyRequest) {
       headers: req.headers as Record<string, string>,
     });
 
-    const { data, error } = await createSupabaseContext(webReq, {
+    const { data, error } = await verifyAuth(webReq, {
       auth: 'user',
       env: {
         url: config.supabaseUrl,
-        publishableKeys: { default: config.supabasePublishableKey },
-        secretKeys: { default: config.supabaseSecretKey },
+        ...(config.supabaseJwksUrl ? { jwks: new URL(config.supabaseJwksUrl) } : {}),
+        ...(config.supabasePublishableKey ? { publishableKeys: { default: config.supabasePublishableKey } } : {}),
+        ...(config.supabaseSecretKey ? { secretKeys: { default: config.supabaseSecretKey } } : {}),
       },
     });
 

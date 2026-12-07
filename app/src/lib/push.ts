@@ -5,16 +5,19 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { registerDevice } from './api';
+import { useLastNotificationResponse } from './pushResponse';
 import { useStore } from '../store';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
-});
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 export async function setupChannels() {
   if (Platform.OS !== 'android') return;
@@ -43,7 +46,7 @@ export async function setupChannels() {
 
 /** Asks for permission (once) and returns the Expo push token, or null if unavailable. */
 export async function enablePush(): Promise<string | null> {
-  if (!Device.isDevice) return null;
+  if (Platform.OS === 'web' || !Device.isDevice) return null;
   await setupChannels().catch(() => undefined);
   try {
     const existing = await Notifications.getPermissionsAsync();
@@ -75,7 +78,7 @@ export function syncDevice() {
         platform: Platform.OS === 'ios' ? 'ios' : 'android',
         tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
         lang: s.lang,
-        places: all.map((p) => ({ lat: p.lat, lon: p.lon, name: p.name })),
+        places: all.slice(0, 12).map((p) => ({ lat: p.lat, lon: p.lon, name: p.name })),
         // Custom rules and commute alerts are Pro features; the server only receives them for Pro users.
         prefs: { ...s.prefs, rules: s.isPro ? s.prefs.rules : [], commute: { ...s.prefs.commute, enabled: s.isPro && s.prefs.commute.enabled } },
         mutedUntil: s.mutedUntil,
@@ -95,7 +98,7 @@ export function usePushLifecycle() {
   const muted = useStore((s) => s.mutedUntil);
   const lang = useStore((s) => s.lang);
   const isPro = useStore((s) => s.isPro);
-  const last = Notifications.useLastNotificationResponse();
+  const last = useLastNotificationResponse();
 
   useEffect(() => {
     if (token) syncDevice();

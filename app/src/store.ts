@@ -29,6 +29,8 @@ type State = {
   prefs: Prefs;
   isPro: boolean;
   pushToken: string | null;
+  authToken: string | null;
+  userEmail: string | null;
   mutedUntil: number;
   lang: Lang;
   history: HistoryItem[];
@@ -45,6 +47,7 @@ type State = {
   setPrefs: (p: Partial<Prefs>) => void;
   setPro: (v: boolean) => void;
   setPushToken: (t: string | null) => void;
+  setAuth: (token: string | null, email: string | null) => void;
   muteFor: (hours: number) => void;
   setCache: (id: string, f: Forecast) => void;
   reset: () => void;
@@ -69,6 +72,8 @@ const defaults = {
   },
   isPro: false,
   pushToken: null as string | null,
+  authToken: null as string | null,
+  userEmail: null as string | null,
   mutedUntil: 0,
   lang: (typeof Intl !== 'undefined' && Intl.DateTimeFormat().resolvedOptions().locale.startsWith('hi') ? 'hi' : 'en') as Lang,
   history: [] as HistoryItem[],
@@ -100,6 +105,7 @@ export const useStore = create<State>()(
       setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
       setPro: (isPro) => set({ isPro }),
       setPushToken: (pushToken) => set({ pushToken }),
+      setAuth: (authToken, userEmail) => set({ authToken, userEmail }),
       setLang: (lang) => set({ lang }),
       recordAlerts: (items) =>
         set((s) => {
@@ -139,12 +145,17 @@ export const useStore = create<State>()(
         prefs: s.prefs,
         isPro: s.isPro,
         pushToken: s.pushToken,
+        authToken: s.authToken,
+        userEmail: s.userEmail,
         mutedUntil: s.mutedUntil,
         lang: s.lang,
         history: s.history,
         cache: s.cache,
       }),
-      onRehydrateStorage: () => (state) => state?.setHydrated(),
+      onRehydrateStorage: () => (state) => {
+        if (state) state.setHydrated();
+        else queueMicrotask(() => useStore.getState().setHydrated());
+      },
     },
   ),
 );

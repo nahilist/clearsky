@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker, UrlTile } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
+import { RadarMap } from '../../components/RadarMap';
 import { Chip, Notice, TAB_BAR_SPACE } from '../../components/ui';
 import { deriveAlerts } from '../../shared/alerts';
 import { useForecast } from '../../lib/hooks';
 import { useActivePlace } from '../../store';
-import { font, isIOS, T } from '../../theme';
+import { font, T } from '../../theme';
 
 type Frame = { time: number; path: string };
 type RainViewer = { host: string; radar: { past: Frame[]; nowcast: Frame[] } };
@@ -45,14 +45,17 @@ export default function Radar() {
 
   const rain = useMemo(() => (forecast ? deriveAlerts(forecast).find((a) => a.kind === 'rain_soon') : undefined), [forecast]);
   const frame = frames[current];
-  const region = place ? { latitude: place.lat, longitude: place.lon, latitudeDelta: 3, longitudeDelta: 3 } : { latitude: 19.07, longitude: 72.87, latitudeDelta: 20, longitudeDelta: 20 };
 
   return (
     <View style={{ flex: 1, backgroundColor: T.bg }}>
-      <MapView style={StyleSheet.absoluteFill} initialRegion={region} userInterfaceStyle={isIOS ? 'dark' : 'light'} rotateEnabled={false} pitchEnabled={false} maxZoomLevel={7} toolbarEnabled={false}>
-        {frame && data && <UrlTile key={frame.path} urlTemplate={`${data.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`} maximumZ={7} opacity={0.75} zIndex={2} tileSize={256} />}
-        {place && <Marker coordinate={{ latitude: place.lat, longitude: place.lon }} title={place.name} />}
-      </MapView>
+      <RadarMap
+        lat={place?.lat ?? 19.07}
+        lon={place?.lon ?? 72.87}
+        placeName={place?.name}
+        hasPlace={Boolean(place)}
+        tileKey={frame?.path}
+        tileUrl={frame && data ? `${data.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png` : undefined}
+      />
 
       <View style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, gap: 10 }}>
         <View style={[styles.panel, { paddingVertical: 12 }]}>

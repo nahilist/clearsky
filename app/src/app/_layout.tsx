@@ -62,8 +62,8 @@ function Root() {
   const { markInteractive } = useObserve();
   const hydrated = useStore((s) => s.hydrated);
   const onboarded = useStore((s) => s.onboarded);
-  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
-  const ready = hydrated && fontsLoaded;
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
+  const ready = hydrated && (fontsLoaded || Boolean(fontError));
 
   useEffect(() => {
     if (ready) {

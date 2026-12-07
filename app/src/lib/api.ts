@@ -1,16 +1,50 @@
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import { airQuery, normalizeAir, normalizeOpenMeteo, openMeteoQuery } from '../shared/weather';
 import type { AirQuality, Forecast, Lang } from '../shared/types';
 import type { Prefs } from '../store';
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+function resolveApiUrl(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim().replace(/\/$/, '');
+  if (!trimmed) return '';
+  if (__DEV__ && Platform.OS !== 'web') {
+    const devHost = Constants.expoConfig?.hostUri?.split(':')[0];
+    if (devHost && devHost !== 'localhost' && devHost !== '127.0.0.1') {
+      return trimmed.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/]|$)/, `$1${devHost}`);
+    }
+  }
+  return trimmed;
+}
 
-async function getJson<T>(url: string, init?: RequestInit, timeoutMs = 12000): Promise<T> {
+export const API_URL = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL);
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function getJson<T>(url: string, init?: RequestInit, timeoutMs = 12000): Promise<T> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...init, signal: ctl.signal, headers: { Accept: 'application/json', ...init?.headers } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return (await res.json()) as T;
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try {
+        const body = (await res.json()) as { message?: string; error?: string };
+        if (body?.message) msg = body.message;
+        else if (body?.error) msg = body.error;
+      } catch {
+        // Ignore non-JSON error bodies.
+      }
+      throw new ApiError(res.status, msg);
+    }
+    if (res.status === 204) return undefined as T;
+    const text = await res.text();
+    return (text ? JSON.parse(text) : undefined) as T;
   } catch (err) {
     if (__DEV__) console.warn('[API error]', url, err);
     throw err;
