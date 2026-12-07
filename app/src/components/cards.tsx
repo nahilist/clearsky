@@ -15,17 +15,23 @@ export function AirCard({ aq }: { aq: AirQuality }) {
   const lang = useStore((s) => s.lang);
   const band = aqiBand(aq.aqi);
   const aqi = Math.round(aq.aqi);
+  const good = band.index === 0;
+  const summary = good
+    ? 'Air quality is satisfactory for most people.'
+    : `${t('air.pm25', { v: Math.round(aq.pm25) })} · ${t('air.scale')}`;
   return (
     <Card>
-      <Label>{t('air.title')}</Label>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ minWidth: 72, height: 72, borderRadius: 36, backgroundColor: band.color, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
-          <Text style={{ fontFamily: font.heavy, fontSize: 28, color: '#0B1B3A' }} accessibilityLabel={`AQI ${aqi}`}>{aqi}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <Text style={{ fontFamily: font.semibold, fontSize: 16, color: T.text }}>{t('air.title')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: good ? T.okBg : T.chip, borderWidth: good ? 0 : 1, borderColor: T.border }}>
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: good ? T.ok : band.color }} />
+          <Text style={{ fontFamily: font.semibold, fontSize: 12, color: good ? T.okText : T.text }}>{aqiCategory(aq.aqi, lang)}</Text>
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontFamily: font.bold, fontSize: 17, color: T.text }}>{aqiCategory(aq.aqi, lang)}</Text>
-          <Body style={{ fontSize: 13, lineHeight: 18 }}>{t('air.pm25', { v: Math.round(aq.pm25) })}</Body>
-          <Body style={{ fontSize: 12, lineHeight: 16 }}>{t('air.scale')}</Body>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Text style={{ fontFamily: font.bold, fontSize: 34, letterSpacing: -1, color: T.text }} accessibilityLabel={`AQI ${aqi}`}>{aqi}</Text>
+        <View style={{ flex: 1 }}>
+          <Body style={{ fontSize: 13, lineHeight: 18 }}>{summary}</Body>
         </View>
       </View>
     </Card>
