@@ -14,7 +14,7 @@ import { initBilling } from '../lib/billing';
 import { useDeviceLocation } from '../lib/location';
 import { setupChannels, usePushLifecycle } from '../lib/push';
 import { useStore } from '../store';
-import { T, isIOS } from '../theme';
+import { T } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -79,7 +79,7 @@ function Root() {
   if (!ready) return null;
   return (
     <>
-      <StatusBar style={isIOS ? 'light' : 'dark'} />
+      <StatusBar style="dark" />
       {onboarded && <Boot />}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: T.bg }, animation: Platform.OS === 'ios' ? 'default' : 'fade_from_bottom' }}>
         <Stack.Protected guard={!onboarded}>

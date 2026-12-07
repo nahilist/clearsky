@@ -150,6 +150,16 @@ export async function signUpAccount(email: string, password: string): Promise<{ 
   return { needsConfirmation: false };
 }
 
+export async function resetPasswordAccount(email: string): Promise<void> {
+  const cleanEmail = email.trim();
+  if (isSupabaseConfigured) {
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail);
+    if (error) throw error;
+    return;
+  }
+  throw new Error('Password reset is only available when Supabase authentication is configured.');
+}
+
 export async function signOutAccount(): Promise<void> {
   const { authToken, setAuth } = useStore.getState();
   setAuth(null, null);
