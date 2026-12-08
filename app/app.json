@@ -28,6 +28,11 @@
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS",
         "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
       "config": {
@@ -68,7 +73,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#0B1B3A"
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true
@@ -83,6 +89,12 @@
         "projectId": "33eb4a2f-00df-4320-ad33-261a2a1079e8"
       }
     },
-    "owner": "himanshux647"
+    "owner": "himanshux647",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/33eb4a2f-00df-4320-ad33-261a2a1079e8"
+    }
   }
 }
